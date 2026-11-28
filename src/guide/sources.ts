@@ -12,7 +12,7 @@ export type SourceId =
   | 'rd255' | 'rd1553' | 'reg2025' | 'reg1030'
   | 'icao5' | 'icao3' | 'icaoTr'
   | 'dnie40' | 'dnieCard' | 'dnieChip3' | 'dnieNfc' | 'dnieDev' | 'dnieBasics' | 'prado30'
-  | 'aepdCopy' | 'aepdHotel' | 'aepdDa7' | 'incibeLoan' | 'moncloaNie'
+  | 'aepdCopy' | 'aepdHotel' | 'aepdHotelNote' | 'aepdDa7' | 'incibeLoan' | 'moncloaNie'
 
 export interface Source {
   readonly title: string
@@ -157,6 +157,14 @@ export const SOURCES: Readonly<Record<SourceId, Source>> = {
     url: 'https://www.aepd.es/prensa-y-comunicacion/notas-de-prensa/aepd-informa-de-que-no-esta-permitido-solicitar-copia-dni-o-pasaporte-en-hospedajes',
     lang: 'es',
     checked: '2026-11-25',
+  },
+  aepdHotelNote: {
+    title: 'Nota de la Agencia Española de Protección de Datos con relación a la solicitud de copias de documentos de identidad en hospedajes para dar cumplimiento al Real Decreto 933/2021',
+    publisher: 'Agencia Española de Protección de Datos (AEPD), nota',
+    edition: '17/06/2025',
+    url: 'https://www.aepd.es/guias/nota-aepd-registro-hospedajes.pdf',
+    lang: 'es',
+    checked: '2026-11-28',
   },
   aepdDa7: {
     title: 'La AEPD publica unas orientaciones para la publicación de actos administrativos por parte de las AAPP',
