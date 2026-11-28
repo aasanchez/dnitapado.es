@@ -7,6 +7,7 @@ import { DOCUMENTS, documentOf } from '../../src/zones/documents.ts'
 import { GENERAL_RISK, GUIDE, UNSOURCED_WHAT, textOf } from '../../src/guide/entries.ts'
 import { SOURCES, type SourceId } from '../../src/guide/sources.ts'
 import { appState, entryForField, sourceOrder } from '../../src/guide/view.ts'
+import { CONTENT_DIR, loadArticles } from '../../scripts/articles.ts'
 
 const dir = new URL('../../src/guide/locales/', import.meta.url)
 const read = (lang: string): Record<string, string> => JSON.parse(readFileSync(new URL(`${lang}.json`, dir), 'utf8')) as Record<string, string>
@@ -38,8 +39,10 @@ describe('card guide', () => {
     }
   })
 
-  it('uses every source it lists', () => {
-    const used = new Set<SourceId>([...GENERAL_RISK, ...all.flatMap((e) => [...e.what, ...e.risk])].map((c) => c.src))
+  it('uses every source it lists, in the guide or in an article', () => {
+    // Articles dated after today count too, so a source added for one is never left unused.
+    const articles = loadArticles(CONTENT_DIR, '9999-12-31').flatMap((a) => a.meta.sources)
+    const used = new Set<SourceId>([...[...GENERAL_RISK, ...all.flatMap((e) => [...e.what, ...e.risk])].map((c) => c.src), ...articles])
     expect(Object.keys(SOURCES).filter((s) => !used.has(s as SourceId))).toEqual([])
   })
 
