@@ -83,6 +83,8 @@ official source was found.
 
 ## AEPD FAQ-0116 https://www.aepd.es/preguntas-frecuentes/1-tus-derechos/3-identificacion-con-dni/FAQ-0116-que-puedo-hacer-si-me-solicitan-una-copia-del-dni
 - "puede ocultar o proteger los datos no necesarios para la identificación" "como el número de soporte o el equipo de expedición"; "debe evitar enviarla por correo electrónico."
+## AEPD FAQ-0115 https://www.aepd.es/preguntas-frecuentes/1-tus-derechos/3-identificacion-con-dni/FAQ-0115-es-necesario-proporcionar-una-copia-del-dni-para-realizar-una-contratacion
+- "No, generalmente no es necesario proporcionar una copia del DNI para realizar una contratación."; "puede verificarse de otras maneras que no requieren la copia del documento de identidad, como la firma electrónica"; "como la normativa de prevención de blanqueo de capitales, sí puede exigir la obtención de una copia del DNI". Used by the article dni-para-alquilar-piso.
 ## AEPD nota 17 jun 2025 https://www.aepd.es/prensa-y-comunicacion/notas-de-prensa/aepd-informa-de-que-no-esta-permitido-solicitar-copia-dni-o-pasaporte-en-hospedajes
 - "Documentos como el DNI incluyen información adicional a la requerida por la norma" "cuyo tratamiento incrementa el riesgo de suplantación de identidad." "el envío de una copia del documento no permite verificar con certeza la identidad de la persona que lo remite."
 ## AEPD nota registro hospedajes 17/06/2025 https://www.aepd.es/guias/nota-aepd-registro-hospedajes.pdf

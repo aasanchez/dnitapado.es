@@ -12,7 +12,7 @@ export type SourceId =
   | 'rd255' | 'rd1553' | 'reg2025' | 'reg1030'
   | 'icao5' | 'icao3' | 'icaoTr'
   | 'dnie40' | 'dnieCard' | 'dnieChip3' | 'dnieNfc' | 'dnieDev' | 'dnieBasics' | 'prado30'
-  | 'aepdCopy' | 'aepdHotel' | 'aepdHotelNote' | 'aepdDa7' | 'incibeLoan' | 'moncloaNie'
+  | 'aepdCopy' | 'aepdContract' | 'aepdHotel' | 'aepdHotelNote' | 'aepdDa7' | 'incibeLoan' | 'moncloaNie'
 
 export interface Source {
   readonly title: string
@@ -149,6 +149,14 @@ export const SOURCES: Readonly<Record<SourceId, Source>> = {
     url: 'https://www.aepd.es/preguntas-frecuentes/1-tus-derechos/3-identificacion-con-dni/FAQ-0116-que-puedo-hacer-si-me-solicitan-una-copia-del-dni',
     lang: 'es',
     checked: '2026-11-25',
+  },
+  aepdContract: {
+    title: '¿Es necesario proporcionar una copia del DNI para realizar una contratación?',
+    publisher: 'Agencia Española de Protección de Datos (AEPD), preguntas frecuentes',
+    edition: 'FAQ-0115',
+    url: 'https://www.aepd.es/preguntas-frecuentes/1-tus-derechos/3-identificacion-con-dni/FAQ-0115-es-necesario-proporcionar-una-copia-del-dni-para-realizar-una-contratacion',
+    lang: 'es',
+    checked: '2026-11-28',
   },
   aepdHotel: {
     title: 'La AEPD informa de que no está permitido solicitar una copia del DNI o pasaporte en los hospedajes',
