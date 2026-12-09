@@ -6,6 +6,6 @@
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "devDependencies": {
-    "wrangler": "4.168.0"
+    "wrangler": "4.170.0"
   }
 }
