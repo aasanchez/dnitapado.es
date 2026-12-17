@@ -17,6 +17,8 @@ export interface Env {
   readonly STATS?: AnalyticsDataset
   /** The static files (wrangler.jsonc, assets.binding). */
   readonly ASSETS?: { fetch: (req: Request) => Promise<Response> }
+  /** Workers Analytics Engine dataset of the PDF count (wrangler.jsonc, ADR 0049). */
+  readonly COUNTS?: AnalyticsDataset
   /** Workers rate-limit binding (wrangler.jsonc, ratelimits). */
   readonly STATS_LIMIT?: RateLimit
 }
@@ -34,6 +36,13 @@ export interface RateLimit {
 export const RATE_LIMIT_KEY = 'stats'
 
 export const STATS_PATH = '/stats'
+
+/** The anonymous PDF count (ADR 0049): one POST with an empty body, sent by the service worker. */
+export const COUNT_PATH = '/count'
+/** The rate-limit key of the count: its own, so counts and opt-in stats do not crowd each other out. */
+export const COUNT_LIMIT_KEY = 'count'
+/** The one row of a count: one PDF, nothing else. No country, no time other than the dataset's own. */
+export const COUNT_POINT = { indexes: ['pdf'], blobs: ['pdf'], doubles: [1] }
 
 /**
  * One row. blobs: text columns, doubles: number columns, in a fixed order that SQL queries rely on
@@ -100,5 +109,22 @@ export async function handleStats (req: Request, env: Env): Promise<Response> {
   if (env.STATS_LIMIT && !(await env.STATS_LIMIT.limit({ key: RATE_LIMIT_KEY })).success) return reply(429)
   // No dataset (a local run without the binding): accepted, not stored.
   env.STATS?.writeDataPoint(dataPoint(stats, countryOf(req)))
+  return reply(204)
+}
+
+/**
+ * The anonymous PDF count (ADR 0049). It accepts only a same-origin POST with an empty body, and
+ * writes one fixed row: no country, no field, nothing of the request. Anything else gets an error.
+ */
+export async function handleCount (req: Request, env: Env): Promise<Response> {
+  if (req.method !== 'POST') return reply(405)
+  // The service worker's own request is same-origin. As for the stats, this blocks other sites'
+  // pages only; the rate limit caps what a script outside a browser can add.
+  if (req.headers.get('Sec-Fetch-Site') !== 'same-origin') return reply(403)
+  if (Number(req.headers.get('Content-Length') ?? '0') > 0) return reply(413)
+  const text = await readCapped(req, 0)
+  if (text !== '') return reply(413)
+  if (env.STATS_LIMIT && !(await env.STATS_LIMIT.limit({ key: COUNT_LIMIT_KEY })).success) return reply(429)
+  env.COUNTS?.writeDataPoint(COUNT_POINT)
   return reply(204)
 }

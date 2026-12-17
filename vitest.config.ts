@@ -25,10 +25,10 @@ export default defineConfig({
       // Set 2026-11-27 at 1 point below the measured value, rounded down. Each glob is checked on
       // its files together, and those files count in the global values too.
       thresholds: {
-        statements: 82,
-        branches: 79,
+        statements: 83,
+        branches: 80,
         functions: 85,
-        lines: 82,
+        lines: 83,
         // Masks, raster, PDF and JPEG export: what the user downloads.
         'src/engine/**': { statements: 80, branches: 84, functions: 85, lines: 81 },
         // Field positions and their conversion to pixels: what gets covered.
@@ -37,6 +37,8 @@ export default defineConfig({
         'src/security/**': { statements: 70, branches: 62, functions: 72, lines: 74 },
         // The fixed list of usage stats and the one request that sends it (ADR 0029).
         'src/stats/{schema,send}.ts': { statements: 97, branches: 92, functions: 99, lines: 99 },
+        // The anonymous PDF count: the page's message and the service worker's gate and request (ADR 0049).
+        'src/{offline/pdf-count,stats/count}.ts': { statements: 99, branches: 99, functions: 99, lines: 99 },
       },
     },
   },

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Cloudflare Workers hosting of dnitapado.es (ADR 0027): static files, plus one Worker route for the
-// opt-in usage stats (POST /stats, worker/index.ts, ADR 0029). Every other request is a static file
+// Cloudflare Workers hosting of dnitapado.es (ADR 0027): static files, plus Worker code for two
+// routes: the opt-in usage stats (POST /stats, ADR 0029) and the anonymous PDF count (POST /count,
+// ADR 0049), both in worker/index.ts. Every other request is a static file
 // and never runs Worker code. CI deploys the tested `dist` artifact with the `_headers` file of
 // scripts/headers.ts added.
 {
@@ -11,8 +12,8 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    // The Worker runs for this one path only; everything else is served as a static file first.
-    "run_worker_first": ["/stats"],
+    // The Worker runs for these two paths only; everything else is served as a static file first.
+    "run_worker_first": ["/stats", "/count"],
     // Every file at its own path, with no redirect: the service worker downloads `index.html` by name,
     // and a page load must never be answered with a redirected response.
     "html_handling": "none",
@@ -20,12 +21,15 @@
     // address show their page through `_redirects` (scripts/headers.ts).
     "not_found_handling": "404-page"
   },
-  // Opt-in usage stats (ADR 0029): one row per send, no IP address, no cookie.
+  // Opt-in usage stats (ADR 0029): one row per send, no IP address, no cookie. PDF count (ADR 0049):
+  // one fixed row per PDF, nothing else.
   "analytics_engine_datasets": [
-    { "binding": "STATS", "dataset": "dnitapado_usage" }
+    { "binding": "STATS", "dataset": "dnitapado_usage" },
+    { "binding": "COUNTS", "dataset": "dnitapado_pdf" }
   ],
-  // Caps the stats rows each Cloudflare location accepts: 60 per minute, shared by all senders
-  // (one fixed key, RATE_LIMIT_KEY in src/stats/endpoint.ts), so no IP address is used. Counters
+  // Caps the rows each Cloudflare location accepts: 60 per minute for the stats and 60 for the PDF
+  // count (keys `stats` and `count`), each shared by all senders
+  // (fixed keys, RATE_LIMIT_KEY and COUNT_LIMIT_KEY in src/stats/endpoint.ts), so no IP address is used. Counters
   // are kept per location and are approximate. namespace_id only has to be unique in the account.
   "ratelimits": [
     { "name": "STATS_LIMIT", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }
