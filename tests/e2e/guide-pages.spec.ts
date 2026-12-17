@@ -38,6 +38,9 @@ for (const file of GUIDE_PAGES) {
       const id = (await a.getAttribute('href'))?.slice(1) ?? ''
       await expect(page.locator(`[id="${id}"]`)).toHaveCount(1)
     }
+    // Each citation link is a target at least 24 px tall (WCAG 2.5.8).
+    const heights = await page.locator('.guide-cite a').evaluateAll((as) => as.map((a) => a.getBoundingClientRect().height))
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(24)
     for (const a of await page.locator('.guide-sources a').all()) expect(await a.getAttribute('href')).toMatch(/^https:\/\//)
     expect(problems).toEqual([])
   })
