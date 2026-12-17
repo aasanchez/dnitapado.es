@@ -80,6 +80,8 @@ test.describe('Spanish browser', () => {
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', en['seoDescription'] ?? '')
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', `${en['seoTitle'] ?? ''} · DNI Tapado.es`)
     await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'en_GB')
+    await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', 'https://dnitapado.es/en')
+    await expect(page.locator('meta[property="og:url"]')).toHaveCount(1)
     await expect(page.locator('meta[name="description"]')).toHaveCount(1)
   })
 })
