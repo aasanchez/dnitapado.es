@@ -21,7 +21,9 @@ let server: ChildProcess | undefined
 test.beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'dnilimpio-next-'))
   cpSync('dist', dir, { recursive: true })
-  server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dir, '--port', String(PORT), '--strictPort'], { stdio: 'ignore' })
+  // --bypass-lock: since Vite 8.4 a second `vite preview` of the same project refuses to start while
+  // the test server (port 4173) runs. This one serves another folder on another port, so it is safe.
+  server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dir, '--port', String(PORT), '--strictPort', '--bypass-lock'], { stdio: 'ignore' })
   await expect.poll(async () => await fetch(URL_).then((r) => r.ok, () => false), { timeout: 15_000 }).toBe(true)
 })
 
