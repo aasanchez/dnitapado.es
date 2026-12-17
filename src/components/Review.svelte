@@ -144,7 +144,8 @@
     {#each sides as s (s)}
       <figure class="panel m-0">
         <figcaption class="panel-caption">{sideName(s)}</figcaption>
-        <div class="panel-body"><canvas class="block h-auto w-full rounded-md" id="review-{s}" {@attach copyOf(s)}></canvas></div>
+        <!-- The covered copy is an image: a named img role, so a screen reader announces it. -->
+        <div class="panel-body" role="img" aria-label={tf(lang, 'previewLabel', { side: sideName(s) })}><canvas class="block h-auto w-full rounded-md" id="review-{s}" aria-hidden="true" {@attach copyOf(s)}></canvas></div>
       </figure>
     {/each}
   </div>

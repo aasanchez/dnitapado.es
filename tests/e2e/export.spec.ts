@@ -85,6 +85,8 @@ test('review, then download a PDF with only sanitised images', async ({ page }) 
   await page.locator('#greyscale').check()
   await page.locator('#review').click()
   await expect(page.locator('#review-title')).toBeFocused()
+  // The covered copy is an image with a name, so a screen reader announces it.
+  await expect(page.getByRole('img', { name: 'Vista previa: Anverso' })).toBeVisible()
   await expect(page.locator('#review-summary')).toContainText('Campos ocultos: 6')
   await expect(page.locator('#review-summary')).toContainText('Marca de agua: COPIA SOLO PARA ALQUILER')
   await expect(page.locator('#review-summary')).toContainText('Blanco y negro: sí')
