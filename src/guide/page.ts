@@ -120,7 +120,8 @@ export function renderGuidePage (p: PageInput): string {
     ? ''
     : `<p class="guide-cites mt-0.5 flex flex-wrap gap-x-2 font-mono text-xs text-muted">${list.map((c) => {
       const n = order.indexOf(c.src) + 1
-      return `<bdi class="guide-cite" dir="ltr"><a class="text-inherit" href="#src-${c.src}">[${String(n)}, ${esc(c.at)}]</a></bdi>`
+      // At least 24 px tall, so each citation is a target a finger can hit (WCAG 2.5.8).
+      return `<bdi class="guide-cite" dir="ltr"><a class="inline-flex min-h-6 items-center text-inherit" href="#src-${c.src}">[${String(n)}, ${esc(c.at)}]</a></bdi>`
     }).join('')}</p>`
 
   const entry = (e: Entry): string => {
