@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Keeps the page's <head> in the page's language: title, description, Open Graph text and the
-// canonical address. The build writes the Spanish values into index.html (src/seo/site.ts); this
+// canonical address (also the og:url). The build writes the Spanish values into index.html (src/seo/site.ts); this
 // replaces them when the page shows another language, so a search engine that runs the page's
 // JavaScript reads one language per page.
 
@@ -37,5 +37,7 @@ export function applyHead (lang: Lang): void {
   setMeta('property', 'og:title', title)
   setMeta('property', 'og:description', description)
   setMeta('property', 'og:locale', OG_LOCALE[lang])
-  setCanonical(canonicalUrl(__SITE_URL__, lang))
+  const canonical = canonicalUrl(__SITE_URL__, lang)
+  setMeta('property', 'og:url', canonical)
+  setCanonical(canonical)
 }

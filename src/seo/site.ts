@@ -56,7 +56,7 @@ export interface HeadText { readonly seoTitle: string; readonly seoDescription: 
 
 /**
  * The static <head> tags of the start page in `lang` (ADR 0044): title, description, Open Graph,
- * Twitter card, the page's own canonical address and the hreflang list. Every value is escaped; no tag
+ * Twitter card, the page's own canonical address (also its og:url) and the hreflang list. Every value is escaped; no tag
  * carries a script or a style. src/seo/head.ts keeps them in step when the person changes language.
  */
 export function staticHead (site: string, text: HeadText, lang: Lang = 'es'): string {
@@ -69,6 +69,7 @@ export function staticHead (site: string, text: HeadText, lang: Lang = 'es'): st
     `<meta property="og:site_name" content="${BRAND}" />`,
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
+    `<meta property="og:url" content="${escapeAttr(canonicalUrl(site, lang))}" />`,
     `<meta property="og:locale" content="${OG_LOCALE[lang]}" />`,
     `<meta property="og:image" content="${escapeAttr(new URL(OG_IMAGE, site).href)}" />`,
     `<meta property="og:image:width" content="${String(OG_IMAGE_SIZE.width)}" />`,

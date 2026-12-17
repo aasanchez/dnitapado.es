@@ -165,6 +165,16 @@ describe('article page', () => {
     expect(html).toContain('<link rel="alternate" hreflang="es" href="https://dnitapado.es/articles/hola" />')
     expect(html).toContain('<link rel="alternate" hreflang="en" href="https://dnitapado.es/en/articles/hello" />')
   })
+  it('carries a link preview: Open Graph and Twitter card with the site image', () => {
+    expect(html).toContain('<meta property="og:type" content="article" />')
+    expect(html).toContain('<meta property="og:title" content="T hola · DNI Tapado.es" />')
+    expect(html).toContain('<meta property="og:description" content="D hola" />')
+    expect(html).toContain('<meta property="og:url" content="https://dnitapado.es/articles/hola" />')
+    expect(html).toContain('<meta property="og:locale" content="es_ES" />')
+    expect(html).toContain('<meta property="og:image" content="https://dnitapado.es/icons/og-image.png" />')
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />')
+    expect(renderArticlePage(art('en', 'x'), [], ctx('en'))).toContain('<meta property="og:locale" content="en_GB" />')
+  })
   it('shows the body, the dates, the sources and a link to the translation', () => {
     expect(html).toContain('<h1>T hola</h1>')
     expect(html).toContain('<p>Cuerpo &amp; texto</p>')
@@ -201,6 +211,10 @@ describe('article page', () => {
 describe('list of articles', () => {
   const list = [art('es', 'vieja', { date: '2026-01-01' }), art('es', 'nueva', { date: '2026-11-01' }), art('es', 'guia', { type: 'guide', sources: ['rd255'] }), art('en', 'other')]
   const html = renderIndexPage(list, ctx('es'))
+  it('has a link preview of type website at its folder address', () => {
+    expect(html).toContain('<meta property="og:type" content="website" />')
+    expect(html).toContain('<meta property="og:url" content="https://dnitapado.es/articles/" />')
+  })
   it('lists only its own language, by type, newest first', () => {
     expect(html).not.toContain('T other')
     expect(html.indexOf('T nueva')).toBeLessThan(html.indexOf('T vieja'))

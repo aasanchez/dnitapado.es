@@ -32,9 +32,11 @@ describe('static head', () => {
   it('names the page in its language and its own canonical address (ADR 0044)', () => {
     expect(head).toContain('<link rel="canonical" href="https://dnitapado.es/" />')
     expect(head).toContain('<meta property="og:locale" content="es_ES" />')
+    expect(head).toContain('<meta property="og:url" content="https://dnitapado.es/" />')
     const fr = staticHead('https://dnitapado.es/', es, 'fr')
     expect(fr).toContain('<link rel="canonical" href="https://dnitapado.es/fr" />')
     expect(fr).toContain('<meta property="og:locale" content="fr_FR" />')
+    expect(fr).toContain('<meta property="og:url" content="https://dnitapado.es/fr" />')
     expect(fr.match(/rel="canonical"/g)).toHaveLength(1)
   })
   it('keeps the title short enough for search results', () => {

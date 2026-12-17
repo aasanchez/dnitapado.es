@@ -8,7 +8,7 @@
 
 import type { Lang } from '../i18n/langs.ts'
 import { appLink } from '../i18n/url.ts'
-import { HREFLANG_LANGS } from '../seo/site.ts'
+import { HREFLANG_LANGS, OG_IMAGE, OG_IMAGE_SIZE, OG_LOCALE } from '../seo/site.ts'
 import { SOURCES } from '../guide/sources.ts'
 import { ARTICLE_TYPES, type ArticleType, type FrontMatter } from './front-matter.ts'
 import { articleDepth, articleFolder, articlePath } from './paths.ts'
@@ -72,7 +72,27 @@ export function alternatesOf<T extends Pick<Article, 'lang' | 'group'>> (a: T, a
   return group.filter((o) => HREFLANG_LANGS.includes(o.lang)).map((o) => ({ lang: o.lang, article: o }))
 }
 
-function shell (ctx: PageContext, p: { title: string; description: string; canonical: string; head: string; main: string }): string {
+/**
+ * Link preview tags (Open Graph and Twitter card), as on the start and guide pages: the site's preview
+ * image at its absolute address, the page's title, description and canonical address.
+ */
+function previewTags (ctx: PageContext, p: { title: string; description: string; canonical: string; ogType: 'article' | 'website' }): string {
+  const title = `${p.title} · ${ctx.brand}`
+  return [
+    `<meta property="og:type" content="${p.ogType}" />`,
+    `<meta property="og:site_name" content="${esc(ctx.brand)}" />`,
+    `<meta property="og:title" content="${esc(title)}" />`,
+    `<meta property="og:description" content="${esc(p.description)}" />`,
+    `<meta property="og:url" content="${esc(p.canonical)}" />`,
+    `<meta property="og:locale" content="${OG_LOCALE[ctx.lang]}" />`,
+    `<meta property="og:image" content="${esc(new URL(OG_IMAGE, ctx.site).href)}" />`,
+    `<meta property="og:image:width" content="${String(OG_IMAGE_SIZE.width)}" />`,
+    `<meta property="og:image:height" content="${String(OG_IMAGE_SIZE.height)}" />`,
+    '<meta name="twitter:card" content="summary_large_image" />',
+  ].join('\n')
+}
+
+function shell (ctx: PageContext, p: { title: string; description: string; canonical: string; ogType: 'article' | 'website'; head: string; main: string }): string {
   const root = toRoot(ctx.lang)
   const { t } = ctx
   return `<!doctype html>
@@ -88,6 +108,7 @@ function shell (ctx: PageContext, p: { title: string; description: string; canon
 <title>${esc(p.title)} · ${esc(ctx.brand)}</title>
 <meta name="description" content="${esc(p.description)}" />
 <link rel="canonical" href="${esc(p.canonical)}" />
+${previewTags(ctx, p)}
 ${p.head}<link rel="icon" href="${root}favicon.ico" sizes="32x32" />
 <link rel="icon" type="image/svg+xml" href="${root}icons/favicon.svg" />
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f5ed" />
@@ -153,7 +174,7 @@ export function renderArticlePage (a: Article, all: readonly Article[], ctx: Pag
     sources,
     '</article>',
   ].filter((s) => s !== '').join('\n')
-  return shell(ctx, { title: a.meta.title, description: a.meta.description, canonical: new URL(articlePath(lang, a.slug), ctx.site).href, head, main })
+  return shell(ctx, { title: a.meta.title, description: a.meta.description, canonical: new URL(articlePath(lang, a.slug), ctx.site).href, ogType: 'article', head, main })
 }
 
 /** A language's list of articles, grouped by type, newest first in each group. */
@@ -175,5 +196,5 @@ export function renderIndexPage (articles: readonly Article[], ctx: PageContext)
     `<p class="lead">${esc(t('articlesLead'))}</p>`,
     groups,
   ].join('\n')
-  return shell(ctx, { title: t('articlesTitle'), description: t('articlesLead'), canonical: new URL(articleFolder(lang), ctx.site).href, head: '', main })
+  return shell(ctx, { title: t('articlesTitle'), description: t('articlesLead'), canonical: new URL(articleFolder(lang), ctx.site).href, ogType: 'website', head: '', main })
 }
