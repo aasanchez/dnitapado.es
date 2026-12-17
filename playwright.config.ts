@@ -9,6 +9,7 @@ import { defineConfig, devices } from '@playwright/test'
  */
 export const CROSS_BROWSER_SPECS = [
   'privacy.spec.ts',
+  'pdf-count.spec.ts',
   'third-party.spec.ts',
   'security.spec.ts',
   'no-trusted-types.spec.ts',

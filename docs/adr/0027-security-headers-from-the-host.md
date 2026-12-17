@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # 0027. Security headers from the host: dnitapado.es on Cloudflare Workers, with no analytics code
 
-- Status: accepted. Changed by [ADR 0029](0029-opt-in-usage-stats.md): the host runs Worker code for `POST /stats` only. Amended by [ADR 0035](0035-no-network-error-logging.md): NEL off, no Report-To.
+- Status: accepted. Changed by [ADR 0029](0029-opt-in-usage-stats.md): the host runs Worker code for `POST /stats` only. Amended by [ADR 0035](0035-no-network-error-logging.md): NEL off, no Report-To. Amended by [ADR 0049](0049-anonymous-pdf-count.md): the service worker sends an empty `POST /count` per PDF; the Worker also runs for `/count`.
 - Date: 2026-11-26
 - Decided by: Alexis
 

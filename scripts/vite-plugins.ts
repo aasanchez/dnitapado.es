@@ -11,7 +11,7 @@ import { CSP, THANKS_CSP, cspWithScriptHashes } from './csp.ts'
 import { headersFor, hostHeaderRules, redirectFor, rewriteFor, type HeaderRule } from './headers.ts'
 import { insertIntoApp, renderHomes } from './prerender.ts'
 import { noScriptTag } from './language-pages.ts'
-import { STATS_PATH, handleStats } from '../src/stats/endpoint.ts'
+import { COUNT_PATH, STATS_PATH, handleCount, handleStats } from '../src/stats/endpoint.ts'
 import { isArticlePage } from '../src/articles/paths.ts'
 import { NOT_FOUND_FILE, notFoundPages } from '../src/notfound/page.ts'
 import { GUIDE_PAGES, SW_FILE, THANKS_PAGE, isOnDemand, isPrecached, parseManifest, type PrecacheFile } from '../src/offline/precache.ts'
@@ -253,7 +253,7 @@ export function notFoundFor (outDir: string, path: string): string | null {
  * the e2e tests run under the host's CSP, Permissions-Policy and framing rules, not only the <meta> CSP.
  * Set PREVIEW_HOST_HEADERS=0 to preview the build as GitHub Pages serves it (no headers).
  * POST /stats is answered by the Worker's own checks (src/stats/endpoint.ts, ADR 0029), with no dataset: the
- * preview checks the stats exactly as the host does and stores nothing.
+ * preview checks the stats exactly as the host does and stores nothing. POST /count (ADR 0049) likewise.
  */
 export function hostHeadersInPreview (): Plugin {
   return {
@@ -265,7 +265,7 @@ export function hostHeadersInPreview (): Plugin {
       server.middlewares.use((req, res, next) => {
         rules ??= hostHeaderRules(readFileSync(join(outDir, 'index.html'), 'utf8'))
         const path = new URL(req.url ?? '/', 'http://preview').pathname
-        if (path === STATS_PATH) {
+        if (path === STATS_PATH || path === COUNT_PATH) {
           const chunks: Buffer[] = []
           req.on('data', (c: Buffer) => { chunks.push(c) })
           req.on('end', () => {
@@ -273,7 +273,8 @@ export function hostHeadersInPreview (): Plugin {
             for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v)
             const method = req.method ?? 'GET'
             const body = method === 'GET' || method === 'HEAD' ? null : Buffer.concat(chunks)
-            void handleStats(new Request(`http://preview${STATS_PATH}`, { method, headers, body }), {}).then((r) => {
+            const handle = path === STATS_PATH ? handleStats : handleCount
+            void handle(new Request(`http://preview${path}`, { method, headers, body }), {}).then((r) => {
               res.statusCode = r.status
               r.headers.forEach((v, k) => { res.setHeader(k, v) })
               res.end()

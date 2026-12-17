@@ -16,7 +16,7 @@ AI models (Cache Storage) and the notice's closing date, and the host sees each 
 never write "nothing stored" or "never leaves" without that context.
 
 - Live site: <https://dnitapado.es> (Cloudflare Workers static assets, `wrangler.jsonc`, ADR 0027;
-  Worker code for `POST /stats` only, ADR 0029).
+  Worker code for `POST /stats` and `POST /count` only, ADR 0029 and 0049).
   It is the only host. The address <https://aasanchez.github.io/dnitapado.es/> only redirects
   there; CI deploys nothing to GitHub Pages. The build must still work under a subpath (rule 6).
 - The repository is `aasanchez/dnitapado.es` (renamed from `aasanchez/dnilimpio.es` on
@@ -91,11 +91,15 @@ require breaking one, stop and ask Alexis instead of finding a workaround.
    page that holds the photos (ADR 0023): `connect-src` is `'none'` and `tests/e2e/third-party.spec.ts`
    fails otherwise. The site has no analytics code: no script, frame, pixel or cookie. Visit counts
    come only from the host's own request statistics (ADR 0027). Never add Google Analytics, GTM, a
-   counter frame or any cookie-based tool. The one exception (ADR 0029): the opt-in usage stats,
+   counter frame or any cookie-based tool. The first exception (ADR 0029): the opt-in usage stats,
    sent by one `fetch` in `src/stats/send.ts` from the photo-free `thanks.html`, only on a tap, with
    the fixed list of `src/stats/schema.ts`. Never send them from the app page, never add a field
    that can carry text, an image, a position on the photo or an identifier, and never send without
    the tap. The one position is `moved` (ADR 0047): boxes moved by hand, on the card, in 0.5% steps.
+   The second exception (ADR 0049): the anonymous PDF count. The app page posts the fixed message
+   `pdf-saved` to its service worker (`src/stats/count.ts`); the service worker sends one `POST
+   ./count` with an empty body (`src/offline/pdf-count.ts`). Never add a body, a field, a cookie or
+   an ID to it, never send it from the page, and never relax the once-a-minute gate.
 2. **Nothing of the user's persists.** No cookies, no `localStorage`/`sessionStorage`/IndexedDB, except the
    notice's closing date in `src/ui/notice-memory.ts`. Photos are cleared on `pagehide`.
 3. **Strict CSP, single source.** The policy lives in `scripts/csp.ts`; the e2e test asserts the

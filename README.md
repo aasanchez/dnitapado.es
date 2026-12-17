@@ -259,8 +259,9 @@ at the bottom within thumb reach, and a progress bar at the top (**Photos**, **C
 redaction, the watermark and the PDF all run in your browser. The app does not upload your
 document. The site sends no photo, file name or data read from the card to any server. It uses no
 cookies, trackers or profiles, and no third-party script runs in the page that holds your photos.
-The site has no automatic analytics: the host counts the requests it serves (see
-[Visit counts](#visit-counts)). After you clear everything, a separate page that holds no document
+The site has no analytics script: the host counts the requests it serves (see
+[Visit counts](#visit-counts)). When a PDF leaves the app, the service worker sends one empty
+request so we can count PDFs; it carries no cookie, ID or data (see [PDF count](#pdf-count)). After you clear everything, a separate page that holds no document
 can send anonymous usage stats, only if you tap Send (see [Usage stats (opt-in)](#usage-stats-opt-in)). The page downloads only its own files; once they
 are on your device you can go offline. Your browser keeps those files and one date (see **No
 storage of your data** below). The PDF leaves the
@@ -270,8 +271,8 @@ reviewed this; its findings are fixed and covered by tests (see [Security review
 ### What the tool guarantees
 
 - **No upload.** Photos are processed in the browser with the Canvas API. The site is static. Its one
-  piece of server code receives the opt-in usage stats only, and accepts nothing else
-  ([`worker/index.ts`](worker/index.ts)).
+  piece of server code receives the opt-in usage stats and the empty PDF count only, and accepts
+  nothing else ([`worker/index.ts`](worker/index.ts)).
 - **No network access from the app page.** The Content Security Policy
   ([`scripts/csp.ts`](scripts/csp.ts)) is `default-src 'none'` and `connect-src 'none'`: page code
   cannot send a request to any address. There is no `'self'`: page code cannot send a request to the site's own origin either, even before
@@ -290,8 +291,9 @@ reviewed this; its findings are fixed and covered by tests (see [Security review
   language redirect, never the network. Any other request from the page or its workers (another
   address, a query string, another method) is refused and never reaches the network, so even a same-origin request cannot carry data
   out ([ADR 0004](docs/adr/0004-offline-service-worker.md)). The one exception is the opt-in stats
-  POST, and only from the thanks page ([ADR 0029](docs/adr/0029-opt-in-usage-stats.md)). An end-to-end test runs a whole document workflow with
-  fictional card values and checks that no request is sent and none carries those values
+  POST, and only from the thanks page ([ADR 0029](docs/adr/0029-opt-in-usage-stats.md)). The
+  service worker itself sends the empty PDF count ([ADR 0049](docs/adr/0049-anonymous-pdf-count.md)). An end-to-end test runs a whole document workflow with
+  fictional card values and checks that the only request sent is the empty count and none carries those values
   ([`tests/e2e/privacy.spec.ts`](tests/e2e/privacy.spec.ts)).
 - **Tighter rules while photos are in the page.** Before the photo step opens, the app loads every
   font it needs and adds a second, stricter CSP. From then on the page can load only this build's
@@ -452,7 +454,7 @@ reviewed this; its findings are fixed and covered by tests (see [Security review
 
 ### Visit counts
 
-The site has no automatic analytics: no script, no frame, no tracking pixel and no cookie
+The site has no analytics script: no script, no frame, no tracking pixel and no cookie
 ([ADR 0027](docs/adr/0027-security-headers-from-the-host.md)).
 
 - **Where the counts come from.** The host counts the requests it serves, as every web server does.
@@ -464,6 +466,30 @@ The site has no automatic analytics: no script, no frame, no tracking pixel and 
 - **Tests.** [`tests/e2e/third-party.spec.ts`](tests/e2e/third-party.spec.ts) checks that no script
   from another site runs, that the page opens no frame and that nothing leaves for another site,
   from the start screen to a loaded card. The post-deploy check fails if the live site sets a cookie.
+
+### PDF count
+
+The site counts how many PDFs people make, with no cookie and no ID
+([ADR 0049](docs/adr/0049-anonymous-pdf-count.md)).
+
+- **When.** The first time a PDF leaves the review screen (Download or Share), the app page sends
+  one fixed message, `pdf-saved`, to its service worker. The page itself still cannot connect
+  anywhere.
+- **What is sent.** The service worker sends one `POST` to `/count` with an empty body: no cookie,
+  no referrer, no ID, nothing from the document. At most one a minute per window.
+- **What is stored.** The Worker ([`src/stats/endpoint.ts`](src/stats/endpoint.ts)) accepts only an
+  empty same-origin `POST` and writes one fixed row to Workers Analytics Engine (dataset
+  `dnitapado_pdf`): "one PDF". No country, no IP address. It sets no cookie. Cloudflare still sees
+  the IP address and browser of the request at its edge, as for every file.
+- **Limits.** The count is a floor. It misses PDFs made without a service worker (the first seconds
+  of a first visit, private modes that block it), offline, or a second PDF from the same window
+  within a minute. Anyone can post a count; the rate limit (60 per minute per location) caps how many.
+- **Tests.** [`tests/unit/pdf-count.test.ts`](tests/unit/pdf-count.test.ts) checks the Worker, the
+  sender check, the once-a-minute gate and the request. [`tests/e2e/pdf-count.spec.ts`](tests/e2e/pdf-count.spec.ts)
+  checks that a download sends one empty, cookie-free count from the service worker, a second
+  download does not, and the app page cannot send it itself.
+
+Query: `SELECT SUM(_sample_interval) AS pdfs FROM dnitapado_pdf WHERE timestamp > NOW() - INTERVAL '30' DAY`.
 
 ### Usage stats (opt-in)
 
@@ -773,6 +799,7 @@ show the current state.
 | No third-party script in the page with photos (ADR 0023) | Done |
 | No analytics code: no third-party script, frame or cookie; the host counts requests (ADR 0027) | Done |
 | Opt-in anonymous usage stats from a photo-free thanks page (ADR 0029) | Done |
+| Anonymous PDF count: one empty request from the service worker, no cookie (ADR 0049) | Done |
 | Opt-in stats list cover boxes moved by hand, in 0.5% steps of the card, to tune the defaults (ADR 0047) | Done |
 | Stricter CSP while photos are in the page; service worker check on the photo step | Done |
 | Custom domain `dnitapado.es`, HTTPS enforced; one host, the old address redirects | Done |
@@ -851,7 +878,8 @@ Run them with `pnpm test` (unit) and `pnpm test:e2e` (end to end, after `pnpm bu
 **Coverage floor.** `pnpm test:coverage` fails when unit test coverage falls below the thresholds
 in [`vitest.config.ts`](vitest.config.ts). There is one floor for all of `src/` and a stricter one
 each for `src/engine/`, `src/zones/` with `src/redact/`, `src/security/`, and the stats list and
-request (`src/stats/schema.ts`, `src/stats/send.ts`). Each value is 1 point below the coverage
+request (`src/stats/schema.ts`, `src/stats/send.ts`), and the PDF count
+(`src/offline/pdf-count.ts`, `src/stats/count.ts`). Each value is 1 point below the coverage
 measured when it was set. Entry points, the service worker, the OCR worker and the `load-*.ts`
 loaders run only in a browser, so they are left out; the end-to-end tests cover them. When coverage
 rises, raise the floor. Never lower it to get a green run.
@@ -882,6 +910,7 @@ cases, add `PROPERTY_RUNS=5000` and `--testTimeout=0`.
 | Search metadata | `seo` | Site address checks, escaped static head with no script or style, title and description length, Open Graph locale for every language, language addresses, canonical per language, hreflang list (no Valencian, `x-default`), the structured data block (one data block, a free `WebApplication` at the site address in every language, nothing can close it, only data blocks are removed by the build's script check), `robots.txt` and sitemap (one entry per language, hreflang alternates, `<lastmod>` only when known, escaping), crawl files served by the service worker |
 | Interface | `plain-ui` | No fake terminal lines (`$ dt.es …`) or desktop-window title bars in any screen, style or Spanish and English text |
 | Clean-up | `cleanup` | Canvases shrink and buffers are zeroed, download links revoked after the delay or at once, the coach keeps no old frame |
+| PDF count | `pdf-count` | The Worker writes one fixed row only for an empty same-origin POST (any body, GET or other site refused, no cookie, 429 above the rate limit with its own key), `/count` routed to the Worker with its dataset, only the app page may ask, once a minute per window, the one request with no body, cookie, referrer, cache or redirect, a page cannot send it itself, the page side posts one fixed message and never throws |
 | Usage stats | `stats`, `stats-send` | The fixed list and its one spelling (unknown, repeated, missing or encoded values refused), the thanks page fragment and its text in every language with nothing loaded on demand, session figures with no watermark text, device classes, the Worker (204 only for the exact list from the same origin, no cookie, fixed columns, 429 above the rate limit with one key for all senders), the service worker route open only to the thanks page; the one request sent with no cookie, referrer, cache or redirect, and success only on 204 |
 | App updates | `update-rules` | An idle page offers a waiting build and reloads once into it; a busy page is never reloaded and reloads back on the start screen; no reload on the first visit; "Update now" when another window holds the build back, which forces it; an update check at most every 15 minutes when the tab comes back; the answer to "idle?" (also from the thanks page) |
 | Platform | `precache`, `takeover`, `headers`, `lockdown`, `intake-lockdown`, `notice-memory`, `install`, `build-info`, `i18n`, `i18n-load`, `lang-url`, `guide`, `guide-page`, `deps-report`, `verify-release`, `release-version` | Service worker manifest, a fixed Content-Type for every kind of build file, deny-by-default routes (Cloudflare refused) and page headers, when a new build may take over, host headers (page CSP equals the `<meta>` CSP plus `frame-ancestors`, worker CSPs, `_headers` format and limits, no cookie, no `frame-src`), WebRTC removal and the check that nothing was left, frame guard and frame check, the photo step's policy (built from the page, added once, fonts loaded first with a time limit) and the service worker check, the notice's one stored date (4 days, blocked storage), iPhone and iPad detection and installed mode for the install link, release version, release link and relative time, translation keys and no absolute privacy claims in es/en, Spanish until a language is loaded, the language read from and written to the address path (any case, unknown paths ignored, subpath, query kept), language redirects equal on host and service worker, guide citations, guide pages (every entry and citation of the dialog, no script but one JSON-LD data block (article, citations, breadcrumb trail) that no text can close, strict CSP, relative links, escaped text, a title of at most 65 characters, link preview tags, the page's date from its sources), dependency report, pinned provenance identity, which `gh` errors are retried, next version from the tags (first 1.0.0, patch bump, major and minor set by hand, re-runs) |
@@ -892,7 +921,7 @@ Every spec runs in Chromium. The specs marked **(all browsers)** also run in Fir
 
 | Spec | What is checked |
 |---|---|
-| `privacy` (all browsers) | A whole workflow sends no request and stores nothing. Canaries from the card text (OCR), the photos' file names and the watermark never appear in any request's address, headers or body, from the first visit on, nor as text in the PDF |
+| `privacy` (all browsers) | A whole workflow sends no request but the empty PDF count and stores nothing. Canaries from the card text (OCR), the photos' file names and the watermark never appear in any request's address, headers or body, from the first visit on, nor as text in the PDF |
 | `security` (all browsers) | Exact CSP and referrer policy, SRI on every asset, no inline code but the import map and one JSON-LD data block (the same on `/`, `/en` and `/ar`, never run), a guide page's data block never run and never reported under `script-src 'none'`, no CSP violations, Trusted Types, import map hashes, a tampered PDF chunk refused, WebRTC removed, no start when it cannot be removed, framing refused by the host and, without headers, by the page, photos dropped on `pagehide` |
 | `headers` | The host's headers: page CSP equal to the `<meta>` CSP plus `frame-ancestors`, the worker CSPs, HSTS, Permissions-Policy (camera on; microphone, location, clipboard reading off), no COEP |
 | `stats` | The small Send anonymous data link opens the photo-free stats page; nothing is sent before the tap; the text sent is the text shown; a box moved by hand is listed in 0.5% steps of the card; its own CSP; the app page still cannot connect to `/stats`, with and without the service worker; a changed fragment shows nothing to send; offline and error states; Arabic layout |
@@ -912,6 +941,7 @@ Every spec runs in Chromium. The specs marked **(all browsers)** also run in Fir
 | `fit-zones` | Fit to the text: a ticked box grows to cover a value printed past it, never shrinks, Back to original position undoes it; disabled offline or with no field ticked; a fitted box is not listed as hand-moved in the opt-in stats |
 | `export` (all browsers) | Field checklist, warnings, hand-adjusted boxes, manual boxes, watermark sliders, no watermark over hidden fields, a change made with the front on screen reaching the back in the review and the PDF, review, the review stays after the download with the small stats link, a real PDF decoded in the browser (both sides on one page, hidden areas black, no metadata, no file name, no watermark text in the file), the file named `redacted-dni.pdf` or `redacted-tie.pdf` after the document type, reset |
 | `no-trusted-types` (all browsers) | The page served as a browser without Trusted Types sees it (no `trustedTypes`, no Trusted Types directives): the app starts, the service worker registers, the OCR worker starts, the flow reaches the PDF, and the CSP alone still refuses another site's script |
+| `pdf-count` (all browsers; the checks of the service worker's request run in Chromium only) | A downloaded PDF adds one empty, cookie-free count sent by the service worker, a second download does not; the app page cannot send it itself; a message with extra data still sends only the empty count, once; the thanks page's message is ignored |
 | `share` | Share only where files can be shared; the share sheet gets the PDF within the click, with no text or link; after a download or a share the review stays and the small Send anonymous data link appears; closing the sheet; a failed share |
 | `guide` | The card guide opens, cites sources, follows the language and makes no outside requests |
 | `articles` | An article loads as HTML at its clean address with the article CSP and no script, and an inline script cannot run; the list shows only that language's articles and links back to the app; a language with no articles has no list and no link; the prerendered start screen links the list; the sitemap names the list and every article; the service worker serves an article and the list after one visit, offline too, never the app |
@@ -1079,8 +1109,8 @@ pull request) to one host:
 
 - `deploy` publishes it to **Cloudflare Workers** for <https://dnitapado.es> and
   `www.dnitapado.es`, with the `_headers` and `_redirects` files of [`scripts/headers.ts`](scripts/headers.ts).
-  [`wrangler.jsonc`](wrangler.jsonc) sets the host: static files, Worker code for `POST /stats` only
-  ([ADR 0029](docs/adr/0029-opt-in-usage-stats.md)), no redirects, no `workers.dev` address.
+  [`wrangler.jsonc`](wrangler.jsonc) sets the host: static files, Worker code for `POST /stats` and `POST /count` only
+  ([ADR 0029](docs/adr/0029-opt-in-usage-stats.md), [ADR 0049](docs/adr/0049-anonymous-pdf-count.md)), no redirects, no `workers.dev` address.
 - `smoke` then checks the files, the headers and that no response sets a cookie. `attest` signs the
   provenance of every file, `verify-provenance` checks those signatures, and `lighthouse-live`
   measures the live site.
@@ -1293,6 +1323,7 @@ Significant decisions are recorded in [`docs/adr/`](docs/adr/):
 - [0046](docs/adr/0046-structured-data.md): one JSON-LD data block in the start pages tells search engines the site is a free web app; the browser never runs it, so the CSP does not change; the one exception to "no inline scripts".
 - [0047](docs/adr/0047-moved-box-stats.md): the opt-in stats also list the cover boxes moved by hand, as their new place on the straightened card in 0.5% steps, so the default boxes can be tuned from real cards; never the default, a pixel position or anything from the image.
 - [0048](docs/adr/0048-guide-structured-data.md): each card guide page carries one JSON-LD data block (an `Article` dated by its sources, with its citations, and a `BreadcrumbList`); the browser never runs it, so the pages keep `script-src 'none'`.
+- [0049](docs/adr/0049-anonymous-pdf-count.md): the app counts PDFs anonymously. The app page tells its service worker a PDF left; the service worker sends an empty `POST /count` with no cookie, at most once a minute per window; the Worker writes one fixed row. The app page's CSP does not change.
 - [0042](docs/adr/0042-axe-accessibility-scan.md): an axe-core scan of every screen, in Spanish and Arabic, on a phone and a wide screen, fails CI on any serious or critical accessibility finding. axe is a dev dependency and runs only in tests.
 - [0043](docs/adr/0043-one-field-list.md): one field list: **Find automatically** covers the data of the fields switched to covered, with no list of its own; name and DNI/NIE number become fields, visible by default; the MRZ tells the dates apart.
 

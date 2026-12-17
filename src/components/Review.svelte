@@ -10,6 +10,7 @@
   import { normaliseWatermark } from '../engine/watermark.ts'
   import { shrink } from '../engine/wipe.ts'
   import { t, tf, type Lang } from '../i18n/index.ts'
+  import { countPdf } from '../stats/count.ts'
   import type { Side } from '../zones/dni.ts'
   import type { DocChoice } from '../zones/documents.ts'
 
@@ -39,6 +40,12 @@
   /** The PDF was downloaded or shared at least once: the stats link appears. */
   let left = $state(false)
   let pending: Promise<File> | null = null
+
+  /** The PDF left the review. The first time, the anonymous count goes up by one (ADR 0049). */
+  function leave (): void {
+    if (!left) countPdf()
+    left = true
+  }
   const mark = $derived(normaliseWatermark(watermark))
   /** The back photo was skipped: the copy has the front only. */
   const oneSide = $derived(!sides.includes('back'))
@@ -97,7 +104,7 @@
       if (!mounted) return
       saveFile(file, file.name)
       status = 'downloaded'
-      left = true
+      leave()
     } catch {
       status = 'error'
     } finally {
@@ -117,7 +124,7 @@
       if (!mounted) return
       await navigator.share({ files: [file], title: t(lang, 'shareSubject') })
       status = 'shared'
-      left = true
+      leave()
     } catch (e) {
       // Closing the share sheet is not an error.
       if (!(e instanceof DOMException && e.name === 'AbortError')) shareStatus = 'error'

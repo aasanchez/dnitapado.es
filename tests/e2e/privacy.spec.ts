@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The privacy promise, tested end to end: once the app's files are on the device, a whole document
 // workflow (both sides, corner model, document detection and smart find with OCR, redaction,
-// watermark, greyscale, PDF) sends no request at all. Synthetic cards only: a fictional DNI whose
+// watermark, greyscale, PDF) sends no request but the empty PDF count (ADR 0049). Synthetic cards only: a fictional DNI whose
 // values serve as canaries, so a request that carried them would also be caught.
 //
 // Canaries come from every place document data enters the app: the text printed on the cards (read
@@ -60,7 +60,7 @@ function pdfLeaks (path: string): string[] {
   return canariesIn(readFileSync(path).toString('latin1'))
 }
 
-test('after the first visit, a whole document workflow sends no request at all', async ({ page, context, browserName }) => {
+test('after the first visit, a whole document workflow sends only the empty PDF count', async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium', "Playwright routes and reports a service worker's own requests only in Chromium: without that, this test could miss a request.")
   test.setTimeout(300_000)
   // Watched from the very first request: the first visit downloads the app's files, and none of
@@ -96,11 +96,13 @@ test('after the first visit, a whole document workflow sends no request at all',
   await toEditorWithText(page, { model: true, names: NAMES })
   const pdf = await finishDocument(page)
 
-  expect(sent).toEqual([])
+  // The one request that reaches the network: the service worker's anonymous PDF count, a POST with
+  // an empty body (ADR 0049).
+  expect(sent).toEqual([`POST ${origin}/count`])
   expect(leaked).toEqual([])
   expect(pdfLeaks(pdf)).toEqual([])
-  // Nothing but the app's own files was requested, all with GET.
-  expect(seen.filter((s) => !s.startsWith(`GET ${origin}/`) && !/^GET (blob|data):/.test(s))).toEqual([])
+  // Nothing but the app's own files was requested, all with GET, and the count with no body.
+  expect(seen.filter((s) => !s.startsWith(`GET ${origin}/`) && !/^GET (blob|data):/.test(s))).toEqual([`POST ${origin}/count `])
 })
 
 test('nothing about the document is stored in the browser', async ({ page }) => {

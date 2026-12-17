@@ -13,6 +13,8 @@
 //   Every other request from the page or its workers (OCR) is refused and never reaches the
 //   network: another origin, another path, a query string, a method other than GET (route()). The one
 //   exception is the opt-in usage stats, sent only by the photo-free thanks page (ADR 0029).
+// - Count: when the app page says a PDF left the review ('pdf-saved' message), the worker itself sends
+//   one POST with an empty body to ./count (ADR 0049): at most one a minute per window, no cookie.
 // - Activate: deletes the caches of older builds. A new build activates once no tab runs the old
 //   one, or earlier when an idle page asks for it ('activate' message) and every other window of the
 //   app answers that it is idle too, or when the person presses "Update now" (src/offline/takeover.ts).
@@ -20,6 +22,7 @@
 // The build (scripts/vite-plugins.ts) replaces the manifest placeholder below with the file list.
 
 import { ANSWER_TIMEOUT_MS, mayTakeOver, type WindowAnswer } from './offline/takeover.ts'
+import { CountGate, PDF_SAVED, countRequest, countTask, isAppPage } from './offline/pdf-count.ts'
 import { CACHE_PREFIX, WORKER_SCRIPTS, addPageHeaders, answersIdle, cacheName, contentTypeOf, parseManifest, route, sriOf, workerCsp } from './offline/precache.ts'
 
 const sw = self as unknown as ServiceWorkerGlobalScope
@@ -156,8 +159,20 @@ async function askWindow (client: Client): Promise<WindowAnswer> {
 // The page asks for optional files before using them ({ type: 'prepare', paths }), so a missing
 // network or a file that fails its integrity check is reported at once, as one clear error.
 // { type: 'status', paths } answers whether all of them are already in this build's cache.
+const counts = new CountGate()
+
 sw.addEventListener('message', (event) => {
   const msg = event.data as { type?: unknown; paths?: unknown; force?: unknown } | null
+  // { type: 'pdf-saved' }: a PDF left the review (ADR 0049). Only the app page counts, at most once a
+  // minute per window. The message's other content is ignored, and the request carries no data.
+  if (msg?.type === PDF_SAVED) {
+    const from = event.source instanceof Client ? event.source : undefined
+    if (from === undefined || !isAppPage(from.url, sw.registration.scope, KNOWN) || !counts.allow(from.id, Date.now())) return
+    const [url, init] = countRequest(sw.registration.scope)
+    // Kept alive for the whole interval, so a restart cannot empty the gate before it ends.
+    event.waitUntil(countTask(async () => await fetch(url, init)))
+    return
+  }
   // { type: 'activate' }: an idle page asks this new build to take over (src/offline/update.ts).
   // It does only if every other window of the app answers that it is idle, so no window loses the
   // files of its build while it works. { type: 'activate', force: true }: the person pressed
